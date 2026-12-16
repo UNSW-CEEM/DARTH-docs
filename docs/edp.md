@@ -5,6 +5,8 @@ layout: standalone
 
 # EDP (Energy Data Platform!)
 
+**This dataset is only available to ACAP institutes and Australian researchers.**
+
 By using this data you agree to:
 
 - Use the data for research purposes only.
@@ -26,13 +28,89 @@ If in doubt, please contact **n.nourbakhsh@unsw.edu.au**
 
 The Energy Data Platform (EDP) is a comprehensive, research-grade dataset of high-resolution (5-minute) energy data from 951 Australian sites, spanning 2018–2025. It integrates:
 
-Check
-
 - **Energy measurements:** solar PV generation, household consumption, battery charging/discharging, voltage, and current.
 
 - **Site metadata:** system specifications, inverter/subarray details, battery capacity, and connection type.
 
 - **Survey responses:** household characteristics, occupancy, appliances, heating/cooling, and energy-related behaviors.
+
+## Energy Data 
+
+It consists of 5-minute energy data for 951 sites, spanning from 2018 to the end of October 2025. The database includes four types of tables, with one set being monthly partitions of all the data.
+
+|  Database Table | Columns | 
+|-------------------|--------------------------------------------------|
+| edp_data_{year}_{month} | edp_site_id, unix_time, datetime, edp_device_and_circuit, circuit_label, edp_circuit_label, real_energy, real_energy_negative, real_energy_positive, current_avg, current_min, current_max, voltage_avg, voltage_min, voltage_max  |
+
+The data is provided by Solar Analytics and Wattwatchers and de-identified by UNSW. Solar Analytics site IDs start with “S”, while Wattwatchers site IDs start with “W”.
+
+Due to the large volume of time-series data, energy tables are partitioned by month (except for *edp_data_2018*). From 2019 onwards, data is stored in monthly partitions such as *edp_data_2019_01* for January 2019, with each partition ranging between 1–2 GB (2018 has ~4 GB). Partitions are accessible via the data downloader as regular tables.
+
+Each site has different temporal coverage. For the latest updates on first and last available dates, refer to the table *edp_data_first_and_last_dates*
+
+### Energy Data Structure
+
+| Column | Meaning |
+|--------|---------|
+| edp_site_id | ID for the site |
+| unix_time | Local time encoded as a Unix timestamp (seconds since 1 January 1970) |
+| datetime | The same local time in readable form |
+| edp_device_and_circuit | ID for the monitoring device and circuit |
+| circuit_label | What the circuit measures, e.g. ac_load_net, pv_site_net |
+| edp_circuit_label | circuit_label plus the device and circuit ID |
+| real_energy | Net real energy in the interval (Wh) |
+| real_energy_negative | Size of the negative flow (Wh) |
+| real_energy_positive | Size of the positive flow (Wh) |
+| reactive_energy | Energy that flows back and forth without being consumed (VArh) |
+| current_avg / min / max | Average, lowest and highest current in the interval (A) |
+| voltage_avg / min / max | Average, lowest and highest voltage in the interval (V) |
+
+### Tips for using this data
+
+**Filter on `circuit_label` to get the data you need:**
+
+| `circuit_label` | Represents |
+|---|---|
+| `ac_load_net` | Net household load |
+| `pv_site_net` | PV generation |
+
+**Calculating household consumption**
+
+    gross household consumption = ac_load_net + pv_site_net
+
+**Energy fields**
+
+Use the existing real (net) energy field for calculations.
+
+The positive and negative energy fields are both stored as positive values:
+
+    real_energy = real_energy_positive - real_energy_negative
+
+> **Note:** A site may have more than one circuit with the same label. Before doing any calculations, sum these circuits within each energy field for each site and timestamp.
+>
+> A simple Python script for extracting and plotting load and pv data is provided in Appendix B.
+
+**Identifying batteries and EVs**
+
+Use the `edp_survey_answers` table to identify whether a site has a battery or an electric vehicle (EV). The `has_battery` field indicates the presence of a battery, and the `has_ev` field indicates the presence of an EV.
+
+
+## Other Tables Structure
+
+|  Database Table | Columns | 
+|-------------------|--------------------------------------------------|
+| edp_data_first_and_last_dates  |edp_site_id, date_of_first_data, date_of_last_data |
+| edp_sites_metadata | first_date_metadata_received, last_date_metadata_received, edp_site_id, state, site_time_zone, monitoring_hardware, inverter_manufacturer, inverter_model, subarray_manufacturer, subarray_model, inverter_ac_rating_kw, subarray_orientation, subarray_tilt, subarray_strings, subarray_modules_per_string, subarray_dc_rating_kw, islandable, has_battery, battery_size_make_model, limit_enabled, limit_amount, limit_applied |
+| edp_survey_answers | edp_site_id, survey_date, consent_edp, consent_spt, consent_contact, consent_contact_method, over_18, postcode, state, account_holder, property_use, property_year, property_construction, property_construction_other, property_star_rating, num_floors, dwelling_type, dwelling_type_other, num_bedrooms, tenure, tenure_not_occupied, tenure_other, tenure_rented_from, tenure_rented_other, num_occupants, num_children, num_occupants_70plus, has_pets, num_type_pets, has_livestock, num_type_livestock, num_days_occupied, income_weekly, has_gas, has_gas_heating, has_gas_cooking, has_gas_hot_water, has_aircon, aircon_type, num_rooms_aircon, num_rooms_heated, num_refrigerators, has_pool_pump, dryer_usage, has_ev, ev_type, ev_charger_type, significant_loads_other, commercial_loads, business_hours, connection_type, has_controlled_load, islandable, property_power_outage_types, property_power_outage_other, area_power_outage_types, area_power_outage_other, power_outage_latest, hot_water_heat_type, hot_water_heat_type_other, rooms_heat_type, rooms_heat_type_other, has_battery, battery_size_make_model |
+
+
+## Web Downloader
+
+**What fields need to be selected?**
+
+Fill in the **Data Type**, **From Time Stamp** and **To Time Stamp** fields, using the start and end of the relevant time period for the time stamps. **Building**, **Device Serial Number** and **BOM Station Number** can be left blank. Like this:
+
+![Data Downloader form showing which fields to fill in](webaccess7.png)
 
 ## Key Research Applications
 
@@ -54,36 +132,16 @@ Check
 
     - Explore the influence of lifestyle and building characteristics on energy use.
 
-## Structure & Data 
 
-It consists of 5-minute energy data for 951 sites, spanning from 2018 to the end of October 2025. The database includes four types of tables, with one set being monthly partitions of all the data.
-
-|  Database Table | Columns | 
-|-------------------|--------------------------------------------------|
-| edp_data_{year}_{month} | edp_site_id, unix_time, datetime, edp_device_and_circuit, circuit_label, edp_circuit_label, real_energy, real_energy_negative, real_energy_positive, current_avg, current_min, current_max, voltage_avg, voltage_min, voltage_max  |
-
-The data is provided by Solar Analytics and Wattwatchers and de-identified by UNSW. Solar Analytics site IDs start with “S”, while Wattwatchers site IDs start with “W”.
-
-Due to the large volume of time-series data, energy tables are partitioned by month (except for *edp_data_2018*). From 2019 onwards, data is stored in monthly partitions such as *edp_data_2019_01* for January 2019, with each partition ranging between 1–2 GB (2018 has ~4 GB). Partitions are accessible via the data downloader as regular tables.
-
-Each site has different temporal coverage. For the latest updates on first and last available dates, refer to the table*edp_data_first_and_last_dates*
-
-|  Database Table | Columns | 
-|-------------------|--------------------------------------------------|
-| edp_data_first_and_last_dates  |edp_site_id, date_of_first_data, date_of_last_data |
-| edp_sites_metadata | first_date_metadata_received, last_date_metadata_received, edp_site_id, state, site_time_zone, monitoring_hardware, inverter_manufacturer, inverter_model, subarray_manufacturer, subarray_model, inverter_ac_rating_kw, subarray_orientation, subarray_tilt, subarray_strings, subarray_modules_per_string, subarray_dc_rating_kw, islandable, has_battery, battery_size_make_model, limit_enabled, limit_amount, limit_applied |
-| edp_survey_answers | edp_site_id, survey_date, consent_edp, consent_spt, consent_contact, consent_contact_method, over_18, postcode, state, account_holder, property_use, property_year, property_construction, property_construction_other, property_star_rating, num_floors, dwelling_type, dwelling_type_other, num_bedrooms, tenure, tenure_not_occupied, tenure_other, tenure_rented_from, tenure_rented_other, num_occupants, num_children, num_occupants_70plus, has_pets, num_type_pets, has_livestock, num_type_livestock, num_days_occupied, income_weekly, has_gas, has_gas_heating, has_gas_cooking, has_gas_hot_water, has_aircon, aircon_type, num_rooms_aircon, num_rooms_heated, num_refrigerators, has_pool_pump, dryer_usage, has_ev, ev_type, ev_charger_type, significant_loads_other, commercial_loads, business_hours, connection_type, has_controlled_load, islandable, property_power_outage_types, property_power_outage_other, area_power_outage_types, area_power_outage_other, power_outage_latest, hot_water_heat_type, hot_water_heat_type_other, rooms_heat_type, rooms_heat_type_other, has_battery, battery_size_make_model |
-
-
-# Appendix A: Original Data and Preparation 
+## Appendix A: Original Data and Preparation 
 
 EDP consists of 5-minute energy data from Solar Analytics and Wattwatchers. Both provide energy data through their APIs and send us the survey responses and some metadata as excel files. 
 
-## 1. Solar Analytics 
+### 1. Solar Analytics 
 
 The first batch of Solar Analytics customers that participate in the EDP project includes 129 sites from all around the country. The first survey for this group was performed in December 2021. The second batch we received data for completed the survey in April 2022 (a few in June 2022) and included 485 sites. For each batch, Solar Analytics has provided us with two excel files, one the survey responses, and one the system details (sites metadata). A few sites from each batch opted out soon after the project commenced, leaving us with a total of 599 sites. 
 
-### 1.1. Survey Responses 
+**1.1. Survey Responses**
 
 The survey questions and the answers for all sites were provided in an excel file. Complete questions were the headers of the columns and answers for each site were provided as a row. We have mapped each survey question to a column name. Below is the list of column mapping used for the survey questions. The actual questions and the answer options for each can be found on the Column Mapping spreadsheet. 
 
@@ -114,7 +172,7 @@ The survey questions and the answers for all sites were provided in an excel fil
 
 Questions 31 to 38 were asked twice; the second set (all having if known) had no answers, hence was not included. 
 
-### 1.2. Systems Metadata 
+**1.2. Systems Metadata**
 
 Solar Analytics has provided us with a second excel sheet containing the sites’ metadata. The list of the column names is as follows: 
 
@@ -139,7 +197,7 @@ Solar Analytics has provided us with a second excel sheet containing the sites�
 
 Each site has had one or more rows in this file. The data was mostly clean, most answers to each question in a unified format, number values in numeric format, etc. 
 
-### 1.3. Energy Data 
+**1.3. Energy Data**
 
 Energy timeseries data with the granularity of 5 minutes has been retrieved from Solar Analytic API. Then for each circuit we extract device name, circuit label, and data which includes the following fields: 
 
@@ -182,7 +240,7 @@ The returned timestamp values are in Unix format in site’s local time. We conv
 | 9  | power |
 | 10 | realPower |
 
-### 1.4. Deidentification 
+**1.4. Deidentification**
 
 We de-identify all the sites and energy data. Site data includes site metadata and survey. We de-identify site data by removing name, full address, email, phone, and Solar Analytics customer ID. From the address fields we only keep postcode and state as they are required for some analyses but by themselves are not identifying. To de-identify the energy data we remove site ID and device names. For each site we generate and allocate a unique EDP site ID. This new id is then attached to all the data of the site, i.e., site metadata, survey, and energy timeseries data. Since we remove device name to deidentify the energy data, for each device we allocate a letter which we concatenate at the end of circuit label and add channel number after that. For example, if in the original data we have (typical for Solar Analytics energy data): 
 
@@ -199,33 +257,33 @@ After the process of deidentification we will have:
 
 In this example, device name D111122233 is replaced with letter A and together with the channel number becomes A1, is named *edp_device_and_circuit*, and also added to the circuit label to differentiate it from the data of other devices/circuits (becoming *edp_circuit_label*). 
 
-## 2. Wattwatchers 
+### 2. Wattwatchers 
 
 We have been receiving data and metadata from 352 Wattwatchers sites, each site having 6 devices. This section will be completed with data extraction and de-identification processes, however, the major differences between data from Solar Analytics and Wattwatchers are explained in the next section. 
 
-## 3. Unifying Data from Solar Analytics and Wattwatchers Sites 
+### 3. Unifying Data from Solar Analytics and Wattwatchers Sites 
 
 The aim has been to have the data from Solar Analytics and Wattwatchers in the same database tables: one table for all the energy data, one table for metadata, and one table for survey responses. 
 
-### 3.1. Unifying Data Fields 
+**3.1. Unifying Data Fields** 
 
-#### Energy data 
+<u>Energy data</u>
 
 There were no power columns in Wattwatchers data. Additionally, power fields (real power, apparent power, reactive power, power factor) are calculated from other fields and do not add any new information. Therefore, it was decided not to have those fields in the database, that is not to upload power fields of the Solar Analytics energy timeseries to the database. However, the deidentified csv files still include those fields. Additionally, Wattwatchers data had minimum and maximum voltage and current, while Solar Analytics data had average voltage and average current. It was decided to have three fields for each measure (min, max, average), fill the ones that have available values and keep the rest empty. 
 
-#### Metadata and survey 
+<u>Metadata and survey</u>
 
 To be completed. 
 
-### 3.2. Unifying Energy Units 
+**3.2. Unifying Energy Units**
 
 The energy data units were different for the two companies. Solar Analytics energy data unit was Wh while Wattwatchers energy data was in Joules. Therefore, we convert energy values of Wattwatchers from Joules to Wh. 
 
-### 3.3. Unifying Time 
+**3.3. Unifying Time**
 
 The Solar Analytics data is in local time but as UTC. We have converted it to local date and time and stored both values in the database (as *timestamp* and *datetime*). According to Solar Analytics because it is in local time, daylight saving is applied. The data for the one hour that the clocks are wound back is lost at Solar Analytics’ end and currently there is not a way to get that data. Because it happens overnight though, we would expect no production and (they expect) very little constant consumption. For analysis, the data could probably be interpolated to re-create that hour if needed (or just be ignored if appropriate). Wattwatchers data comes as Unix timestamps in local time. We store timezone of each site in the metadata and survey tables. 
 
-#### SolA
+<u>SolA</u>
 
 | Timestamp  | Date & Time       |
 |------------|-----------------|
@@ -238,7 +296,8 @@ The Solar Analytics data is in local time but as UTC. We have converted it to lo
 | 1648954800 | 3/04/2022 3:00  |
 | 1648955100 | 3/04/2022 3:05  |
 
-#### WW
+<u>WW</u>
+
 | Timestamp  | Date & Time       |
 |------------|-----------------|
 | 1648911300 | 3/04/2022 1:55  |
@@ -256,7 +315,8 @@ The Solar Analytics data is in local time but as UTC. We have converted it to lo
 | 1648919100 | 3/04/2022 3:05  |
 
 
-#### SolA
+<u>SolA</u>
+
 | Timestamp  | Date & Time       |
 |------------|-----------------|
 | 1664675700 | 2/10/2022 1:55  |
@@ -268,10 +328,43 @@ The Solar Analytics data is in local time but as UTC. We have converted it to lo
 | 1664679600 | 2/10/2022 3:00  |
 | 1664679900 | 2/10/2022 3:05  |
 
-#### WW
+<u>WW</u>
 
 | Timestamp  | Date & Time       |
 |------------|-----------------|
 | 1664639700 | 2/10/2022 1:55  |
 | 1664640000 | 2/10/2022 3:00  |
 | 1664640300 | 2/10/2022 3:05  |
+
+## Appendix B: A simple Python script for extracting and plotting load and PV data
+
+
+```python
+import pandas as pd
+import plotly.express as px
+
+edp_jan2020 = pd.read_csv("edp_data_2020_01.csv")
+
+edp_jan2020['datetime'] = pd.to_datetime(edp_jan2020['datetime'], format='%Y-%m-%d %H:%M:%S')
+
+# plotting just the first 10 sites 
+sites = sorted(edp_jan2020.edp_site_id.unique())[:10]
+edp_jan2020 = edp_jan2020[edp_jan2020.edp_site_id.isin(sites)]
+
+# one column per circuit_label, devices summed
+wide = (edp_jan2020.groupby(['edp_site_id', 'datetime', 'circuit_label'])['real_energy']
+          .sum(min_count=1)
+          .unstack('circuit_label'))
+
+wide['pv_generation'] = wide['pv_site_net']
+wide['household_load'] = wide['ac_load_net'] + wide['pv_site_net']
+
+plot_df = wide[['pv_generation', 'household_load']].reset_index()
+
+for site_id, site in plot_df.groupby('edp_site_id'):
+    fig = px.line(site, x='datetime', y=['pv_generation', 'household_load'],
+                  title=f'Site {site_id}', height=450, render_mode='webgl')
+    fig.update_layout(yaxis_title='Wh per 5 min', legend_title_text='')
+    fig.show()
+
+```
