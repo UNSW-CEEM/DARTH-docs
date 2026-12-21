@@ -92,8 +92,7 @@ The positive and negative energy fields are both stored as positive values:
 
 **Identifying batteries and EVs**
 
-Use the `edp_survey_answers` table to identify whether a site has a battery or an electric vehicle (EV). The `has_battery` field indicates the presence of a battery, and the `has_ev` field indicates the presence of an EV.
-
+Use the `edp_survey_answers` table to identify whether a site has a battery or an electric vehicle (EV). The `has_battery` field indicates the presence of a battery, and the `has_ev` field indicates the presence of an EV. Having a battery or an EV doesn’t necessarily mean it is separately monitored. That is shown only by the presence of a battery or EV circuit in the database.
 
 ## Other Tables Structure
 
@@ -111,6 +110,8 @@ Use the `edp_survey_answers` table to identify whether a site has a battery or a
 Fill in the **Data Type**, **From Time Stamp** and **To Time Stamp** fields, using the start and end of the relevant time period for the time stamps. **Building**, **Device Serial Number** and **BOM Station Number** can be left blank. Like this:
 
 ![Data Downloader form showing which fields to fill in](webaccess7.png)
+
+When downloading other tables, fill in the timestamps with any time. This will not impact the download.
 
 ## Key Research Applications
 
