@@ -597,7 +597,7 @@
 <p>A simple Python script for extracting and plotting load and pv data is provided in Appendix B.</p>
 </blockquote>
 <p><strong>Identifying batteries and EVs</strong></p>
-<p>Use the <code>edp_survey_answers</code> table to identify whether a site has a battery or an electric vehicle (EV). The <code>has_battery</code> field indicates the presence of a battery, and the <code>has_ev</code> field indicates the presence of an EV.</p>
+<p>Use the <code>edp_survey_answers</code> table to identify whether a site has a battery or an electric vehicle (EV). The <code>has_battery</code> field indicates the presence of a battery, and the <code>has_ev</code> field indicates the presence of an EV. Having a battery or an EV doesn’t necessarily mean it is separately monitored. That is shown only by the presence of a battery or EV circuit in the database.</p>
 <h2 id="other-tables-structure">Other Tables Structure</h2>
 <table>
 <thead>
@@ -625,6 +625,7 @@
 <p><strong>What fields need to be selected?</strong></p>
 <p>Fill in the <strong>Data Type</strong>, <strong>From Time Stamp</strong> and <strong>To Time Stamp</strong> fields, using the start and end of the relevant time period for the time stamps. <strong>Building</strong>, <strong>Device Serial Number</strong> and <strong>BOM Station Number</strong> can be left blank. Like this:</p>
 <p><img alt="Data Downloader form showing which fields to fill in" src="../webaccess7.png" /></p>
+<p>When downloading other tables, fill in the timestamps with any time. This will not impact the download.</p>
 <h2 id="key-research-applications">Key Research Applications</h2>
 <ol>
 <li>
